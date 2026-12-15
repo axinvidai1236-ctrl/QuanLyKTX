@@ -1,25 +1,26 @@
-﻿# Build
-[Bb]in/
-[Oo]bj/
-
-# Visual Studio
-.vs/
+﻿# .NET
+bin/
+obj/
 *.user
 *.suo
 *.userosscache
 *.sln.docstates
+.vs/
 
-# Rider / VS Code
+# Build
+Debug/
+Release/
+TestResults/
+*.log
+
+# Rider/VSCode
 .idea/
 .vscode/
 
 # OS
-.DS_Store
 Thumbs.db
+.DS_Store
 
-# Env/local secrets
-*.env
-appsettings.*.local.json
-
-# Logs
-*.log
+# Sensitive/local
+.env
+appsettings.Development.local.json
