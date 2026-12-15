@@ -1,0 +1,25 @@
+﻿# Build
+[Bb]in/
+[Oo]bj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider / VS Code
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env/local secrets
+*.env
+appsettings.*.local.json
+
+# Logs
+*.log
