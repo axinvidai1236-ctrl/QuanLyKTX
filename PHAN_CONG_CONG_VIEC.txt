@@ -1,0 +1,145 @@
+PHAN CONG CONG VIEC - DU AN QUAN LY KTX (EDUHUB)
+===============================================
+
+PHAM VI
+-------
+- Chi lam Backend + Database (4 lop: EduHub.Domain / Application / Infrastructure / API + ktx.sql/migration).
+- KHONG lam giao dien (Frontend) o giai doan nay. Giao dien lam sau.
+- Muc tieu: backend chay duoc, test cac chuc nang bang Swagger/Postman.
+
+Hien trang
+----------
+- Da co: khung backend + entity/domain, DbContext ket noi PostgreSQL, mot so API doc danh sach (GET catalog), /health.
+- Chua co: CRUD day du, nghiep vu that su (duyet phong, hoa don, thanh toan...), dang nhap/phan quyen, du lieu mau, README huong dan chay.
+
+
+A LAM (Phan du lieu + phong o) - 8 viec
+---------------------------------------
+1. Noi PostgreSQL, chinh cau hinh DB, lam du an chay duoc
+   - Chot nguon DB: dung ktx.sql hoac EF Core migration (chon 1).
+   - Cau hinh connection string trong appsettings.json / appsettings.Development.json.
+   - Kiem tra DbContext mapping khop bang/cot.
+   - Xong khi: dotnet run duoc, /health bao OK.
+
+2. Don API cho chuan (Swagger, bao loi ro, du lieu tra ve gon)
+   - Bat Swagger/OpenAPI.
+   - Xu ly loi chung (JSON ro rang, ma loi hop le).
+   - Dung DTO request/response, khong tra entity thang.
+   - Xong khi: mo Swagger thay API, loi tra ve de hieu.
+
+3. Tao du lieu mau (seed)
+   - Cau hinh he thong mac dinh.
+   - Tai khoan mau: Admin / NhanVien / SinhVien.
+   - Toa/Tang/Phong/Giuong mau + 1 ho so sinh vien mau.
+   - (Phuong thuc hash mat khau phoi hop voi B.)
+   - Xong khi: co du lieu demo de test ngay sau khi chay.
+
+4. CRUD Toa nha / Tang / Phong / Giuong
+   - API them, xem, sua, xoa cho ToaNha, Tang, Phong, Giuong.
+   - Validate: ma khong trung, suc chua > 0, khong xoa khi dang co phan bo hoat dong.
+   - Xong khi: quan ly phong oc duoc tren Swagger.
+
+5. CRUD Cau hinh he thong
+   - API GET/PUT cau hinh: gia dien/nuoc, phi dich vu, thang coc, thang hop dong, han hoa don, thong tin ngan hang/ho tro.
+   - Validate gia tri >= 0.
+   - Xong khi: cap nhat cau hinh duoc, dung duoc cho hoa don/hop dong.
+
+6. Nghiep vu dang ky phong
+   - API DonDangKy: sinh vien tao don (chon phong/giuong mong muon), xem don cua minh; NV/Admin xem danh sach.
+   - Validate: phong/giuong ton tai, con cho, khong tao don trung khi dang cho duyet.
+   - Xong khi: tao don thanh cong, trang thai "Cho duyet".
+
+7. Duyet don & phan bo o
+   - API duyet/tu choi don: ghi nguoi duyet, ly do tu choi, thoi gian duyet.
+   - Khi duyet: tao PhanBoO, gan giuong, cap nhat trang thai giuong/phong.
+   - Chan duyet neu giuong da co nguoi o (khong double-booking).
+   - Xong khi: duyet tao phan bo dung; tu choi co ly do.
+
+8. Quan ly hop dong
+   - API HopDong: tao tu phan bo (hoac thu cong), xem danh sach/chi tiet, gia han/ket thuc.
+   - Tu tinh ngay bat dau/ket thuc theo cau hinh (SoThangHopDong), tien coc/tien phong.
+   - Xong khi: co hop dong gan voi sinh vien va cho o.
+
+
+B LAM (Phan tai khoan + tien + dich vu) - 8 viec
+------------------------------------------------
+1. Dang nhap + phan quyen
+   - JWT: POST /api/auth/login, GET /api/auth/me.
+   - Hash/kiem tra mat khau.
+   - Phan quyen role: SinhVien, NhanVien, QuanTriVien; bao ve endpoint theo role.
+   - Xong khi: dang nhap duoc; khong co quyen thi bi chan.
+
+2. CRUD tai khoan nguoi dung & ho so sinh vien
+   - API cho NguoiDung, HoSoSinhVien: xem/them/sua/khoa-mo.
+   - Validate: email duy nhat, ma SV duy nhat, role hop le.
+   - Khong tra mat khau hash.
+   - Xong khi: quan ly tai khoan/ho so SV day du.
+
+3. Nhap chi so dien/nuoc
+   - API ChiSoDienNuoc: nhap theo phong + ky (YYYY-MM).
+   - Lay chi so cu tu dong (neu co), tinh tieu thu, lay don gia tu CauHinhHeThong.
+   - Validate: khong trung ky/phong, chi so moi >= chi so cu.
+   - Xong khi: nhap duoc va tinh dien/nuoc dung.
+
+4. Tao hoa don
+   - API HoaDon: tao hoa don theo SV/ky (tien phong + dien + nuoc + phi dich vu).
+   - Xem danh sach/chi tiet, loc theo SV/ky/trang thai.
+   - Tinh TongTien, dat han thanh toan theo cau hinh.
+   - Xong khi: hoa don tinh dung tien.
+
+5. Thanh toan + xac nhan thanh toan
+   - API ThanhToan: tao giao dich thanh toan cho hoa don; NV xac nhan/tu choi.
+   - Ghi NguoiXacNhanId, ThoiGianThanhToan.
+   - Khi xac nhan thanh cong: cap nhat HoaDon.TrangThai = "Da thanh toan".
+   - Xong khi: xac nhan xong hoa don chuyen "Da thanh toan".
+
+6. Yeu cau sua chua & yeu cau chuyen phong
+   - YeuCauSuaChua: SV tao/xem; NV nhan xu ly/cap nhat trang thai/chi phi/ghi chu.
+   - YeuCauChuyenPhong: SV tao yeu cau; NV duyet/tu choi, ghi nguoi duyet/thoi gian.
+   - Xong khi: tao va xu ly yeu cau duoc.
+
+7. Thong bao, khach tham, nhat ky ra/vao
+   - ThongBao: tao/gui theo user, xem theo user, danh dau da doc.
+   - KhachTham: check-in/check-out.
+   - NhatKyRaVao: ghi nhan vao/ra, loc theo SV/thoi gian.
+   - Xong khi: cac chuc nang nay dung duoc, co du lieu tra cuu.
+
+8. Nhat ky he thong + README + checklist test
+   - Ghi NhatKyHeThong cho thao tac quan trong (duyet don, xac nhan thanh toan, doi cau hinh...).
+   - Tao checklist test (Swagger/Postman) cho luong end-to-end.
+   - Viet README.md: cach tao DB, cau hinh, lenh chay backend, tai khoan mau.
+   - Xong khi: co huong dan chay va checklist test.
+
+
+THU TU LAM (DE GHEP LAI CHAY DUOC)
+----------------------------------
+1. A lam (1)(2)(3) truoc: de project chay duoc + co du lieu mau + API chuan.
+2. B lam (1) dang nhap ngay sau do (de bao ve API).
+3. A lam tiep (4)-(8), B lam tiep (2)-(7) (lam song song, moi nguoi 1 module).
+4. B lam (8), hai nguoi cung test va sua loi.
+
+Quy uoc khi lam chung:
+- Moi nguoi tao controller/DTO theo module rieng, it dung file chung.
+- Chi sua Program.cs khi can dang ky service va phai bao truoc.
+- Dung DTO request/response, khong tra entity EF thang.
+- Route dang /api/<ten-module>.
+- Phan quyen ro role (SinhVien/NhanVien/QuanTriVien).
+
+
+LUONG TEST END-TO-END (PHai CHAY DUOC)
+--------------------------------------
+1. Admin dang nhap -> tao/cap nhat cau hinh he thong.
+2. Admin/NV tao toa/tang/phong/giuong + tai khoan/sinh vien.
+3. Sinh vien dang nhap -> gui don dang ky phong.
+4. Nhan vien duyet don -> he thong tao phan bo o + hop dong.
+5. Nhan vien nhap chi so dien/nuoc -> tao hoa don.
+6. Sinh vien tao thanh toan -> nhan vien xac nhan -> hoa don chuyen "Da thanh toan".
+7. Sinh vien tao yeu cau sua chua/chuyen phong -> nhan vien xu ly.
+8. Kiem tra thong bao / nhat ky ra-vao / nhat ky he thong co ghi nhan.
+
+TIEU CHI "HOAN CHINH" (BAN BACKEND, CHUA CO UI)
+------------------------------------------------
+- PostgreSQL + dotnet run chay duoc.
+- Swagger goi duoc toan bo luong tren.
+- Co README va du lieu mau.
+- (Giao dien web se lam sau, gan vao backend nay.)
