@@ -1,4 +1,5 @@
-﻿using EduHub.Infrastructure.Persistence;
+﻿using EduHub.Application.DTOs.Catalog;
+using EduHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,6 +7,7 @@ namespace EduHub.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Produces("application/json")]
 public class CatalogController : ControllerBase
 {
     private readonly EduHubDbContext _db;
@@ -16,13 +18,13 @@ public class CatalogController : ControllerBase
     }
 
     [HttpGet("cau-hinh-he-thong")]
-    public async Task<IActionResult> GetSystemSettings()
+    [ProducesResponseType<List<CauHinhHeThongDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<CauHinhHeThongDto>>> GetSystemSettings(CancellationToken ct)
     {
         var items = await _db.CauHinhHeThongs
             .AsNoTracking()
             .OrderByDescending(x => x.NgayTao)
-            .Select(x => new
-            {
+            .Select(x => new CauHinhHeThongDto(
                 x.Id,
                 x.DonGiaDien,
                 x.DonGiaNuoc,
@@ -35,250 +37,239 @@ public class CatalogController : ControllerBase
                 x.TenChuTaiKhoan,
                 x.SoDienThoaiHoTro,
                 x.NgayTao,
-                x.NgayCapNhat
-            })
-            .ToListAsync();
+                x.NgayCapNhat))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("nguoi-dung")]
-    public async Task<IActionResult> GetUsers()
+    [ProducesResponseType<List<NguoiDungDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<NguoiDungDto>>> GetUsers(CancellationToken ct)
     {
         var items = await _db.NguoiDungs
             .AsNoTracking()
             .OrderBy(x => x.HoTen)
-            .Select(x => new
-            {
+            .Select(x => new NguoiDungDto(
                 x.Id,
                 x.Email,
                 x.HoTen,
                 x.VaiTro,
                 x.DangHoatDong,
                 x.NgayTao,
-                x.NgayCapNhat
-            })
-            .ToListAsync();
+                x.NgayCapNhat))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("ho-so-sinh-vien")]
-    public async Task<IActionResult> GetStudentProfiles()
+    [ProducesResponseType<List<HoSoSinhVienDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<HoSoSinhVienDto>>> GetStudentProfiles(CancellationToken ct)
     {
         var items = await _db.HoSoSinhViens
             .AsNoTracking()
             .OrderBy(x => x.MaSinhVien)
-            .Select(x => new
-            {
+            .Select(x => new HoSoSinhVienDto(
                 x.Id,
                 x.NguoiDungId,
-                HoTen = x.NguoiDung != null ? x.NguoiDung.HoTen : null,
-                Email = x.NguoiDung != null ? x.NguoiDung.Email : null,
+                x.NguoiDung != null ? x.NguoiDung.HoTen : null,
+                x.NguoiDung != null ? x.NguoiDung.Email : null,
                 x.MaSinhVien,
                 x.NgaySinh,
                 x.GioiTinh,
                 x.SoDienThoai,
                 x.Khoa,
                 x.Lop,
-                x.NgayTao
-            })
-            .ToListAsync();
+                x.NgayTao))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("toa-nha")]
-    public async Task<IActionResult> GetBuildings()
+    [ProducesResponseType<List<ToaNhaDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<ToaNhaDto>>> GetBuildings(CancellationToken ct)
     {
         var items = await _db.ToaNhas
             .AsNoTracking()
             .OrderBy(x => x.MaToaNha)
-            .Select(x => new
-            {
+            .Select(x => new ToaNhaDto(
                 x.Id,
                 x.MaToaNha,
                 x.TenToaNha,
                 x.DiaChi,
-                x.DangHoatDong
-            })
-            .ToListAsync();
+                x.DangHoatDong))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("tang")]
-    public async Task<IActionResult> GetFloors()
+    [ProducesResponseType<List<TangDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<TangDto>>> GetFloors(CancellationToken ct)
     {
         var items = await _db.Tangs
             .AsNoTracking()
             .OrderBy(x => x.ToaNha != null ? x.ToaNha.MaToaNha : "")
             .ThenBy(x => x.SoTang)
-            .Select(x => new
-            {
+            .Select(x => new TangDto(
                 x.Id,
                 x.ToaNhaId,
-                MaToaNha = x.ToaNha != null ? x.ToaNha.MaToaNha : null,
-                TenToaNha = x.ToaNha != null ? x.ToaNha.TenToaNha : null,
+                x.ToaNha != null ? x.ToaNha.MaToaNha : null,
+                x.ToaNha != null ? x.ToaNha.TenToaNha : null,
                 x.SoTang,
-                x.TenTang
-            })
-            .ToListAsync();
+                x.TenTang))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("phong")]
-    public async Task<IActionResult> GetRooms()
+    [ProducesResponseType<List<PhongDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<PhongDto>>> GetRooms(CancellationToken ct)
     {
         var items = await _db.Phongs
             .AsNoTracking()
             .OrderBy(x => x.MaPhong)
-            .Select(x => new
-            {
+            .Select(x => new PhongDto(
                 x.Id,
                 x.MaPhong,
                 x.LoaiPhong,
                 x.SucChua,
                 x.GiaThueThang,
                 x.TrangThai,
-                ToaNha = x.Tang != null && x.Tang.ToaNha != null ? x.Tang.ToaNha.TenToaNha : null,
-                SoTang = x.Tang != null ? x.Tang.SoTang : (int?)null
-            })
-            .ToListAsync();
+                x.Tang != null && x.Tang.ToaNha != null ? x.Tang.ToaNha.TenToaNha : null,
+                x.Tang != null ? x.Tang.SoTang : null))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("phong-trong")]
-    public async Task<IActionResult> GetAvailableRooms()
+    [ProducesResponseType<List<PhongDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<PhongDto>>> GetAvailableRooms(CancellationToken ct)
     {
         var items = await _db.Phongs
             .AsNoTracking()
             .Where(x => x.TrangThai == "Còn trống")
             .OrderBy(x => x.MaPhong)
-            .Select(x => new
-            {
+            .Select(x => new PhongDto(
                 x.Id,
                 x.MaPhong,
                 x.LoaiPhong,
                 x.SucChua,
                 x.GiaThueThang,
                 x.TrangThai,
-                ToaNha = x.Tang != null && x.Tang.ToaNha != null ? x.Tang.ToaNha.TenToaNha : null,
-                SoTang = x.Tang != null ? x.Tang.SoTang : (int?)null
-            })
-            .ToListAsync();
+                x.Tang != null && x.Tang.ToaNha != null ? x.Tang.ToaNha.TenToaNha : null,
+                x.Tang != null ? x.Tang.SoTang : null))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("giuong")]
-    public async Task<IActionResult> GetBeds()
+    [ProducesResponseType<List<GiuongDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<GiuongDto>>> GetBeds(CancellationToken ct)
     {
         var items = await _db.Giuongs
             .AsNoTracking()
             .OrderBy(x => x.Phong != null ? x.Phong.MaPhong : "")
             .ThenBy(x => x.MaGiuong)
-            .Select(x => new
-            {
+            .Select(x => new GiuongDto(
                 x.Id,
                 x.PhongId,
-                MaPhong = x.Phong != null ? x.Phong.MaPhong : null,
+                x.Phong != null ? x.Phong.MaPhong : null,
                 x.MaGiuong,
-                x.TrangThai
-            })
-            .ToListAsync();
+                x.TrangThai))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("don-dang-ky")]
-    public async Task<IActionResult> GetApplications()
+    [ProducesResponseType<List<DonDangKyDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<DonDangKyDto>>> GetApplications(CancellationToken ct)
     {
         var items = await _db.DonDangKys
             .AsNoTracking()
             .OrderByDescending(x => x.NgayTao)
-            .Select(x => new
-            {
+            .Select(x => new DonDangKyDto(
                 x.Id,
                 x.SinhVienId,
-                MaSinhVien = x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
                 x.PhongMongMuonId,
-                PhongMongMuon = x.PhongMongMuon != null ? x.PhongMongMuon.MaPhong : null,
+                x.PhongMongMuon != null ? x.PhongMongMuon.MaPhong : null,
                 x.GiuongMongMuonId,
-                GiuongMongMuon = x.GiuongMongMuon != null ? x.GiuongMongMuon.MaGiuong : null,
+                x.GiuongMongMuon != null ? x.GiuongMongMuon.MaGiuong : null,
                 x.TrangThai,
                 x.GhiChu,
                 x.LyDoTuChoi,
                 x.NguoiDuyetId,
                 x.ThoiGianDuyet,
-                x.NgayTao
-            })
-            .ToListAsync();
+                x.NgayTao))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("phan-bo-o")]
-    public async Task<IActionResult> GetOccupancies()
+    [ProducesResponseType<List<PhanBoODto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<PhanBoODto>>> GetOccupancies(CancellationToken ct)
     {
         var items = await _db.PhanBoOs
             .AsNoTracking()
             .OrderByDescending(x => x.NgayBatDau)
-            .Select(x => new
-            {
+            .Select(x => new PhanBoODto(
                 x.Id,
                 x.SinhVienId,
-                MaSinhVien = x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
                 x.GiuongId,
-                MaGiuong = x.Giuong != null ? x.Giuong.MaGiuong : null,
-                MaPhong = x.Giuong != null && x.Giuong.Phong != null ? x.Giuong.Phong.MaPhong : null,
+                x.Giuong != null ? x.Giuong.MaGiuong : null,
+                x.Giuong != null && x.Giuong.Phong != null ? x.Giuong.Phong.MaPhong : null,
                 x.NgayBatDau,
                 x.NgayKetThuc,
-                x.TrangThai
-            })
-            .ToListAsync();
+                x.TrangThai))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("hop-dong")]
-    public async Task<IActionResult> GetContracts()
+    [ProducesResponseType<List<HopDongDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<HopDongDto>>> GetContracts(CancellationToken ct)
     {
         var items = await _db.HopDongs
             .AsNoTracking()
             .OrderByDescending(x => x.NgayTao)
-            .Select(x => new
-            {
+            .Select(x => new HopDongDto(
                 x.Id,
                 x.SinhVienId,
-                MaSinhVien = x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
                 x.PhanBoOId,
                 x.SoHopDong,
                 x.NgayBatDau,
                 x.NgayKetThuc,
                 x.TienPhongThang,
                 x.TienCoc,
-                x.TrangThai
-            })
-            .ToListAsync();
+                x.TrangThai))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("chi-so-dien-nuoc")]
-    public async Task<IActionResult> GetUtilityReadings()
+    [ProducesResponseType<List<ChiSoDienNuocDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<ChiSoDienNuocDto>>> GetUtilityReadings(CancellationToken ct)
     {
         var items = await _db.ChiSoDienNuocs
             .AsNoTracking()
             .OrderByDescending(x => x.KyTinhTien)
             .ThenBy(x => x.Phong != null ? x.Phong.MaPhong : "")
-            .Select(x => new
-            {
+            .Select(x => new ChiSoDienNuocDto(
                 x.Id,
                 x.PhongId,
-                MaPhong = x.Phong != null ? x.Phong.MaPhong : null,
+                x.Phong != null ? x.Phong.MaPhong : null,
                 x.KyTinhTien,
                 x.ChiSoDienCu,
                 x.ChiSoDienMoi,
@@ -289,25 +280,24 @@ public class CatalogController : ControllerBase
                 x.SoNuocTieuThu,
                 x.DonGiaNuoc,
                 x.NguoiGhiId,
-                NguoiGhi = x.NguoiGhi != null ? x.NguoiGhi.HoTen : null,
-                x.NgayTao
-            })
-            .ToListAsync();
+                x.NguoiGhi != null ? x.NguoiGhi.HoTen : null,
+                x.NgayTao))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("hoa-don")]
-    public async Task<IActionResult> GetInvoices()
+    [ProducesResponseType<List<HoaDonDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<HoaDonDto>>> GetInvoices(CancellationToken ct)
     {
         var items = await _db.HoaDons
             .AsNoTracking()
             .OrderByDescending(x => x.NgayTao)
-            .Select(x => new
-            {
+            .Select(x => new HoaDonDto(
                 x.Id,
                 x.SinhVienId,
-                MaSinhVien = x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
                 x.HopDongId,
                 x.ChiSoDienNuocId,
                 x.KyHoaDon,
@@ -317,21 +307,20 @@ public class CatalogController : ControllerBase
                 x.PhiDichVu,
                 x.TongTien,
                 x.HanThanhToan,
-                x.TrangThai
-            })
-            .ToListAsync();
+                x.TrangThai))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("thanh-toan")]
-    public async Task<IActionResult> GetPayments()
+    [ProducesResponseType<List<ThanhToanDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<ThanhToanDto>>> GetPayments(CancellationToken ct)
     {
         var items = await _db.ThanhToans
             .AsNoTracking()
             .OrderByDescending(x => x.NgayTao)
-            .Select(x => new
-            {
+            .Select(x => new ThanhToanDto(
                 x.Id,
                 x.HoaDonId,
                 x.SoTien,
@@ -341,154 +330,147 @@ public class CatalogController : ControllerBase
                 x.GhiChu,
                 x.ThoiGianThanhToan,
                 x.NguoiXacNhanId,
-                NguoiXacNhan = x.NguoiXacNhan != null ? x.NguoiXacNhan.HoTen : null
-            })
-            .ToListAsync();
+                x.NguoiXacNhan != null ? x.NguoiXacNhan.HoTen : null))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("yeu-cau-sua-chua")]
-    public async Task<IActionResult> GetMaintenanceRequests()
+    [ProducesResponseType<List<YeuCauSuaChuaDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<YeuCauSuaChuaDto>>> GetMaintenanceRequests(CancellationToken ct)
     {
         var items = await _db.YeuCauSuaChuas
             .AsNoTracking()
             .OrderByDescending(x => x.NgayTao)
-            .Select(x => new
-            {
+            .Select(x => new YeuCauSuaChuaDto(
                 x.Id,
                 x.SinhVienId,
-                MaSinhVien = x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
                 x.PhongId,
-                MaPhong = x.Phong != null ? x.Phong.MaPhong : null,
+                x.Phong != null ? x.Phong.MaPhong : null,
                 x.TieuDe,
                 x.MoTa,
                 x.MucDoUuTien,
                 x.TrangThai,
-                NguoiPhuTrach = x.NguoiPhuTrach != null ? x.NguoiPhuTrach.HoTen : null,
+                x.NguoiPhuTrach != null ? x.NguoiPhuTrach.HoTen : null,
                 x.GhiChuXuLy,
                 x.ChiPhi,
                 x.ThoiGianHoanThanh,
-                x.NgayTao
-            })
-            .ToListAsync();
+                x.NgayTao))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("yeu-cau-chuyen-phong")]
-    public async Task<IActionResult> GetRoomChangeRequests()
+    [ProducesResponseType<List<YeuCauChuyenPhongDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<YeuCauChuyenPhongDto>>> GetRoomChangeRequests(CancellationToken ct)
     {
         var items = await _db.YeuCauChuyenPhongs
             .AsNoTracking()
             .OrderByDescending(x => x.NgayTao)
-            .Select(x => new
-            {
+            .Select(x => new YeuCauChuyenPhongDto(
                 x.Id,
                 x.SinhVienId,
-                MaSinhVien = x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
                 x.PhanBoHienTaiId,
                 x.LoaiYeuCau,
-                PhongMongMuon = x.PhongMongMuon != null ? x.PhongMongMuon.MaPhong : null,
-                GiuongMongMuon = x.GiuongMongMuon != null ? x.GiuongMongMuon.MaGiuong : null,
+                x.PhongMongMuon != null ? x.PhongMongMuon.MaPhong : null,
+                x.GiuongMongMuon != null ? x.GiuongMongMuon.MaGiuong : null,
                 x.NgayMongMuon,
                 x.LyDo,
                 x.TrangThai,
                 x.GhiChuDuyet,
-                NguoiDuyet = x.NguoiDuyet != null ? x.NguoiDuyet.HoTen : null,
+                x.NguoiDuyet != null ? x.NguoiDuyet.HoTen : null,
                 x.ThoiGianDuyet,
-                x.NgayTao
-            })
-            .ToListAsync();
+                x.NgayTao))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("thong-bao")]
-    public async Task<IActionResult> GetNotifications()
+    [ProducesResponseType<List<ThongBaoDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<ThongBaoDto>>> GetNotifications(CancellationToken ct)
     {
         var items = await _db.ThongBaos
             .AsNoTracking()
             .OrderByDescending(x => x.NgayTao)
-            .Select(x => new
-            {
+            .Select(x => new ThongBaoDto(
                 x.Id,
                 x.NguoiDungId,
-                NguoiNhan = x.NguoiDung != null ? x.NguoiDung.HoTen : null,
+                x.NguoiDung != null ? x.NguoiDung.HoTen : null,
                 x.TieuDe,
                 x.NoiDung,
                 x.Loai,
                 x.DaDoc,
                 x.DuongDan,
-                x.NgayTao
-            })
-            .ToListAsync();
+                x.NgayTao))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("khach-tham")]
-    public async Task<IActionResult> GetVisitorLogs()
+    [ProducesResponseType<List<KhachThamDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<KhachThamDto>>> GetVisitorLogs(CancellationToken ct)
     {
         var items = await _db.KhachThams
             .AsNoTracking()
             .OrderByDescending(x => x.ThoiGianVao)
-            .Select(x => new
-            {
+            .Select(x => new KhachThamDto(
                 x.Id,
                 x.SinhVienId,
-                MaSinhVien = x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
                 x.HoTenKhach,
                 x.SoDienThoaiKhach,
                 x.SoCccd,
                 x.MucDich,
                 x.ThoiGianVao,
                 x.ThoiGianRa,
-                NguoiGhiNhan = x.NguoiGhiNhan != null ? x.NguoiGhiNhan.HoTen : null
-            })
-            .ToListAsync();
+                x.NguoiGhiNhan != null ? x.NguoiGhiNhan.HoTen : null))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("nhat-ky-ra-vao")]
-    public async Task<IActionResult> GetAccessLogs()
+    [ProducesResponseType<List<NhatKyRaVaoDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<NhatKyRaVaoDto>>> GetAccessLogs(CancellationToken ct)
     {
         var items = await _db.NhatKyRaVaos
             .AsNoTracking()
             .OrderByDescending(x => x.ThoiGian)
-            .Select(x => new
-            {
+            .Select(x => new NhatKyRaVaoDto(
                 x.Id,
                 x.SinhVienId,
-                MaSinhVien = x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
                 x.ThoiGian,
                 x.Loai,
                 x.Cong,
-                x.KetQua
-            })
-            .ToListAsync();
+                x.KetQua))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("nhat-ky-he-thong")]
-    public async Task<IActionResult> GetSystemLogs()
+    [ProducesResponseType<List<NhatKyHeThongDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<NhatKyHeThongDto>>> GetSystemLogs(CancellationToken ct)
     {
         var items = await _db.NhatKyHeThongs
             .AsNoTracking()
             .OrderByDescending(x => x.NgayTao)
-            .Select(x => new
-            {
+            .Select(x => new NhatKyHeThongDto(
                 x.Id,
                 x.NguoiThucHienId,
                 x.HanhDong,
                 x.TenBang,
                 x.MaBanGhi,
                 x.ChiTiet,
-                x.NgayTao
-            })
-            .ToListAsync();
+                x.NgayTao))
+            .ToListAsync(ct);
 
         return Ok(items);
     }
