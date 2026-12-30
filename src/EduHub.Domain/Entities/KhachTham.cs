@@ -13,6 +13,6 @@ public class KhachTham : BaseEntity
     public DateTimeOffset? ThoiGianRa { get; set; }
     public Guid? NguoiGhiNhanId { get; set; }
 
-    public HoSoSinhVien? SinhVien { get; set; }
+    public NguoiDung? SinhVien { get; set; }
     public NguoiDung? NguoiGhiNhan { get; set; }
 }

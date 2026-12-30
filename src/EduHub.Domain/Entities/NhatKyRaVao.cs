@@ -11,5 +11,5 @@ public class NhatKyRaVao : BaseEntity
     public string KetQua { get; set; } = string.Empty;
     public string? DuLieuGoc { get; set; }
 
-    public HoSoSinhVien? SinhVien { get; set; }
+    public NguoiDung? SinhVien { get; set; }
 }

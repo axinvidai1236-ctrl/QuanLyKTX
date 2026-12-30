@@ -197,7 +197,7 @@ public class CatalogController : ControllerBase
             .Select(x => new DonDangKyDto(
                 x.Id,
                 x.SinhVienId,
-                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null && x.SinhVien.HoSoSinhVien != null ? x.SinhVien.HoSoSinhVien.MaSinhVien : null,
                 x.PhongMongMuonId,
                 x.PhongMongMuon != null ? x.PhongMongMuon.MaPhong : null,
                 x.GiuongMongMuonId,
@@ -223,7 +223,7 @@ public class CatalogController : ControllerBase
             .Select(x => new PhanBoODto(
                 x.Id,
                 x.SinhVienId,
-                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null && x.SinhVien.HoSoSinhVien != null ? x.SinhVien.HoSoSinhVien.MaSinhVien : null,
                 x.GiuongId,
                 x.Giuong != null ? x.Giuong.MaGiuong : null,
                 x.Giuong != null && x.Giuong.Phong != null ? x.Giuong.Phong.MaPhong : null,
@@ -245,7 +245,7 @@ public class CatalogController : ControllerBase
             .Select(x => new HopDongDto(
                 x.Id,
                 x.SinhVienId,
-                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null && x.SinhVien.HoSoSinhVien != null ? x.SinhVien.HoSoSinhVien.MaSinhVien : null,
                 x.PhanBoOId,
                 x.SoHopDong,
                 x.NgayBatDau,
@@ -297,7 +297,7 @@ public class CatalogController : ControllerBase
             .Select(x => new HoaDonDto(
                 x.Id,
                 x.SinhVienId,
-                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null && x.SinhVien.HoSoSinhVien != null ? x.SinhVien.HoSoSinhVien.MaSinhVien : null,
                 x.HopDongId,
                 x.ChiSoDienNuocId,
                 x.KyHoaDon,
@@ -346,7 +346,7 @@ public class CatalogController : ControllerBase
             .Select(x => new YeuCauSuaChuaDto(
                 x.Id,
                 x.SinhVienId,
-                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null && x.SinhVien.HoSoSinhVien != null ? x.SinhVien.HoSoSinhVien.MaSinhVien : null,
                 x.PhongId,
                 x.Phong != null ? x.Phong.MaPhong : null,
                 x.TieuDe,
@@ -373,7 +373,7 @@ public class CatalogController : ControllerBase
             .Select(x => new YeuCauChuyenPhongDto(
                 x.Id,
                 x.SinhVienId,
-                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null && x.SinhVien.HoSoSinhVien != null ? x.SinhVien.HoSoSinhVien.MaSinhVien : null,
                 x.PhanBoHienTaiId,
                 x.LoaiYeuCau,
                 x.PhongMongMuon != null ? x.PhongMongMuon.MaPhong : null,
@@ -422,7 +422,7 @@ public class CatalogController : ControllerBase
             .Select(x => new KhachThamDto(
                 x.Id,
                 x.SinhVienId,
-                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null && x.SinhVien.HoSoSinhVien != null ? x.SinhVien.HoSoSinhVien.MaSinhVien : null,
                 x.HoTenKhach,
                 x.SoDienThoaiKhach,
                 x.SoCccd,
@@ -445,7 +445,7 @@ public class CatalogController : ControllerBase
             .Select(x => new NhatKyRaVaoDto(
                 x.Id,
                 x.SinhVienId,
-                x.SinhVien != null ? x.SinhVien.MaSinhVien : null,
+                x.SinhVien != null && x.SinhVien.HoSoSinhVien != null ? x.SinhVien.HoSoSinhVien.MaSinhVien : null,
                 x.ThoiGian,
                 x.Loai,
                 x.Cong,
@@ -468,7 +468,7 @@ public class CatalogController : ControllerBase
                 x.HanhDong,
                 x.TenBang,
                 x.MaBanGhi,
-                x.ChiTiet,
+                x.ChiTiet ?? string.Empty,
                 x.NgayTao))
             .ToListAsync(ct);
 

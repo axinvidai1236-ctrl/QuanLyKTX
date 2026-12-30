@@ -298,15 +298,16 @@ public sealed class HoSoSinhVienController : ControllerBase
                 $"Không tìm thấy hồ sơ sinh viên với Id '{id}'."));
         }
 
+        var studentUserId = profile.NguoiDungId;
         var hasRelatedData =
-            await _db.DonDangKys.AsNoTracking().AnyAsync(x => x.SinhVienId == id, ct) ||
-            await _db.PhanBoOs.AsNoTracking().AnyAsync(x => x.SinhVienId == id, ct) ||
-            await _db.HopDongs.AsNoTracking().AnyAsync(x => x.SinhVienId == id, ct) ||
-            await _db.HoaDons.AsNoTracking().AnyAsync(x => x.SinhVienId == id, ct) ||
-            await _db.YeuCauSuaChuas.AsNoTracking().AnyAsync(x => x.SinhVienId == id, ct) ||
-            await _db.YeuCauChuyenPhongs.AsNoTracking().AnyAsync(x => x.SinhVienId == id, ct) ||
-            await _db.KhachThams.AsNoTracking().AnyAsync(x => x.SinhVienId == id, ct) ||
-            await _db.NhatKyRaVaos.AsNoTracking().AnyAsync(x => x.SinhVienId == id, ct);
+            await _db.DonDangKys.AsNoTracking().AnyAsync(x => x.SinhVienId == studentUserId, ct) ||
+            await _db.PhanBoOs.AsNoTracking().AnyAsync(x => x.SinhVienId == studentUserId, ct) ||
+            await _db.HopDongs.AsNoTracking().AnyAsync(x => x.SinhVienId == studentUserId, ct) ||
+            await _db.HoaDons.AsNoTracking().AnyAsync(x => x.SinhVienId == studentUserId, ct) ||
+            await _db.YeuCauSuaChuas.AsNoTracking().AnyAsync(x => x.SinhVienId == studentUserId, ct) ||
+            await _db.YeuCauChuyenPhongs.AsNoTracking().AnyAsync(x => x.SinhVienId == studentUserId, ct) ||
+            await _db.KhachThams.AsNoTracking().AnyAsync(x => x.SinhVienId == studentUserId, ct) ||
+            await _db.NhatKyRaVaos.AsNoTracking().AnyAsync(x => x.SinhVienId == studentUserId, ct);
 
         if (hasRelatedData)
         {

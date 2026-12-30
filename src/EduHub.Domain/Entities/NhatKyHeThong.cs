@@ -8,5 +8,5 @@ public class NhatKyHeThong : BaseEntity
     public string HanhDong { get; set; } = string.Empty;
     public string TenBang { get; set; } = string.Empty;
     public string MaBanGhi { get; set; } = string.Empty;
-    public string ChiTiet { get; set; } = string.Empty;
+    public string? ChiTiet { get; set; }
 }
