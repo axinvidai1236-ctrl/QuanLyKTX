@@ -235,6 +235,213 @@ public class DonDangKyController : ControllerBase
         return Ok(items[0]);
     }
 
+    /// <summary>
+    /// Nhân viên/Quản trị viên duyệt đơn: ghi người duyệt &amp; thời gian duyệt, tạo PhanBoO,
+    /// gán giường, cập nhật trạng thái giường/phòng. Chặn duyệt nếu giường đã có người ở.
+    /// </summary>
+    [HttpPost("{id:guid}/duyet")]
+    [ProducesResponseType<DonDangKyDecisionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<DonDangKyDecisionResponse>> Duyet(
+        Guid id,
+        [FromBody] DuyetDonDangKyRequest? request,
+        CancellationToken ct)
+    {
+        request ??= new DuyetDonDangKyRequest();
+
+        var approver = await ResolveApproverAsync(request.NguoiDuyetId, ct);
+        if (approver.Error is not null)
+            return approver.Error;
+
+        var entity = await _db.DonDangKys.FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (entity is null)
+            throw new KeyNotFoundException($"Không tìm thấy đơn đăng ký có id '{id}'.");
+
+        if (entity.TrangThai != RegistrationConstants.PendingStatus)
+            return Conflict(Error(StatusCodes.Status409Conflict, "Không thể duyệt đơn",
+                $"Chỉ có thể duyệt đơn ở trạng thái '{RegistrationConstants.PendingStatus}' (trạng thái hiện tại: '{entity.TrangThai}')."));
+
+        var phong = await _db.Phongs.FirstOrDefaultAsync(x => x.Id == entity.PhongMongMuonId, ct);
+        if (phong is null)
+            throw new KeyNotFoundException($"Không tìm thấy phòng có id '{entity.PhongMongMuonId}'.");
+        if (phong.TrangThai is RegistrationConstants.MaintenanceRoomStatus or RegistrationConstants.InactiveRoomStatus)
+            return Conflict(Error(StatusCodes.Status409Conflict, "Phòng không tiếp nhận phân bổ",
+                $"Phòng '{phong.MaPhong}' đang ở trạng thái '{phong.TrangThai}'."));
+
+        var studentActive = await _db.PhanBoOs.AsNoTracking()
+            .AnyAsync(x => x.SinhVienId == entity.SinhVienId
+                           && x.TrangThai == RegistrationConstants.ActiveOccupancyStatus, ct);
+        if (studentActive)
+            return Conflict(Error(StatusCodes.Status409Conflict, "Sinh viên đã có chỗ ở",
+                "Sinh viên này đang có phân bổ ở còn hiệu lực, không thể duyệt đơn mới."));
+
+        var roomBeds = await _db.Giuongs.AsNoTracking()
+            .Where(x => x.PhongId == phong.Id)
+            .OrderBy(x => x.MaGiuong)
+            .ToListAsync(ct);
+        var roomBedIds = roomBeds.Select(x => x.Id).ToList();
+
+        var activeOccupancies = await _db.PhanBoOs.AsNoTracking()
+            .Where(x => x.TrangThai == RegistrationConstants.ActiveOccupancyStatus
+                        && roomBedIds.Contains(x.GiuongId))
+            .Select(x => new { x.GiuongId, x.SinhVienId })
+            .ToListAsync(ct);
+
+        var occupiedBedIds = activeOccupancies.Select(x => x.GiuongId).ToHashSet();
+        var activeOccupantCount = activeOccupancies.Select(x => x.SinhVienId).Distinct().Count();
+
+        Giuong giuong;
+        if (entity.GiuongMongMuonId.HasValue)
+        {
+            var chosen = roomBeds.FirstOrDefault(x => x.Id == entity.GiuongMongMuonId.Value);
+            if (chosen is null)
+                throw new ArgumentException($"Giường mong muốn không thuộc phòng '{phong.MaPhong}'.");
+
+            if (chosen.TrangThai != RegistrationConstants.AvailableBedStatus || occupiedBedIds.Contains(chosen.Id))
+                return Conflict(Error(StatusCodes.Status409Conflict, "Giường đã có người ở",
+                    $"Giường '{chosen.MaGiuong}' trong phòng '{phong.MaPhong}' không còn trống (trạng thái: '{chosen.TrangThai}')."));
+
+            giuong = chosen;
+        }
+        else
+        {
+            var freeBed = roomBeds.FirstOrDefault(x => x.TrangThai == RegistrationConstants.AvailableBedStatus
+                                                       && !occupiedBedIds.Contains(x.Id));
+            if (freeBed is null)
+                return Conflict(Error(StatusCodes.Status409Conflict, "Phòng hết giường trống",
+                    $"Phòng '{phong.MaPhong}' không còn giường trống để phân bổ."));
+
+            giuong = freeBed;
+        }
+
+        if (activeOccupantCount >= phong.SucChua)
+            return Conflict(Error(StatusCodes.Status409Conflict, "Phòng đã đầy",
+                $"Phòng '{phong.MaPhong}' đã đạt sức chứa {phong.SucChua} người."));
+
+        var now = DateTimeOffset.UtcNow;
+        // Cập nhật có điều kiện để chặn double-booking ngay cả khi có 2 yêu cầu duyệt đồng thời.
+        var bedUpdated = await _db.Giuongs
+            .Where(x => x.Id == giuong.Id && x.TrangThai == RegistrationConstants.AvailableBedStatus)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.TrangThai, RegistrationConstants.OccupiedBedStatus)
+                .SetProperty(x => x.NgayCapNhat, now), ct);
+        if (bedUpdated != 1)
+            return Conflict(Error(StatusCodes.Status409Conflict, "Giường đã có người ở",
+                $"Giường '{giuong.MaGiuong}' vừa được phân bổ cho sinh viên khác. Vui lòng thử lại."));
+
+        var phanBo = new PhanBoO
+        {
+            SinhVienId = entity.SinhVienId,
+            GiuongId = giuong.Id,
+            NgayBatDau = request.NgayBatDau ?? DateOnly.FromDateTime(DateTime.UtcNow),
+            TrangThai = RegistrationConstants.ActiveOccupancyStatus
+        };
+        _db.PhanBoOs.Add(phanBo);
+
+        entity.TrangThai = RegistrationConstants.ApprovedStatus;
+        entity.NguoiDuyetId = approver.ApproverId;
+        entity.ThoiGianDuyet = now;
+        entity.NgayCapNhat = now;
+
+        if (activeOccupantCount + 1 >= phong.SucChua && phong.TrangThai == RegistrationConstants.AvailableRoomStatus)
+        {
+            phong.TrangThai = RegistrationConstants.FullRoomStatus;
+            phong.NgayCapNhat = now;
+        }
+
+        await _db.SaveChangesAsync(ct);
+
+        var response = (await BuildResponsesAsync([entity], ct))[0];
+        return Ok(new DonDangKyDecisionResponse(response, phanBo.Id, giuong.Id, giuong.MaGiuong, phanBo.NgayBatDau));
+    }
+
+    /// <summary>
+    /// Nhân viên/Quản trị viên từ chối đơn đăng ký, bắt buộc ghi lý do, người duyệt và thời gian duyệt.
+    /// </summary>
+    [HttpPost("{id:guid}/tu-choi")]
+    [ProducesResponseType<DonDangKyDecisionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<DonDangKyDecisionResponse>> TuChoi(
+        Guid id,
+        [FromBody] TuChoiDonDangKyRequest request,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(request.LyDoTuChoi))
+            throw new ArgumentException("Lý do từ chối là bắt buộc.");
+
+        var approver = await ResolveApproverAsync(request.NguoiDuyetId, ct);
+        if (approver.Error is not null)
+            return approver.Error;
+
+        var entity = await _db.DonDangKys.FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (entity is null)
+            throw new KeyNotFoundException($"Không tìm thấy đơn đăng ký có id '{id}'.");
+
+        if (entity.TrangThai != RegistrationConstants.PendingStatus)
+            return Conflict(Error(StatusCodes.Status409Conflict, "Không thể từ chối đơn",
+                $"Chỉ có thể từ chối đơn ở trạng thái '{RegistrationConstants.PendingStatus}' (trạng thái hiện tại: '{entity.TrangThai}')."));
+
+        var now = DateTimeOffset.UtcNow;
+        entity.TrangThai = RegistrationConstants.RejectedStatus;
+        entity.LyDoTuChoi = request.LyDoTuChoi.Trim();
+        entity.NguoiDuyetId = approver.ApproverId;
+        entity.ThoiGianDuyet = now;
+        entity.NgayCapNhat = now;
+
+        await _db.SaveChangesAsync(ct);
+
+        var response = (await BuildResponsesAsync([entity], ct))[0];
+        return Ok(new DonDangKyDecisionResponse(response));
+    }
+
+    private async Task<(Guid? ApproverId, ActionResult? Error)> ResolveApproverAsync(
+        Guid? requestedId,
+        CancellationToken ct)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            if (User.IsInRole(RegistrationConstants.StudentRole))
+                return (null, StatusCode(StatusCodes.Status403Forbidden,
+                    Error(StatusCodes.Status403Forbidden, "Không có quyền duyệt đơn",
+                        "Chỉ Nhân viên hoặc Quản trị viên mới được duyệt/từ chối đơn đăng ký.")));
+
+            var authenticatedId = GetAuthenticatedUserId();
+            if (authenticatedId is null)
+                return (null, Unauthorized(Error(StatusCodes.Status401Unauthorized, "Chưa xác thực",
+                    "Token không chứa định danh người dùng hợp lệ.")));
+
+            if (requestedId.HasValue && requestedId.Value != authenticatedId.Value)
+                return (null, StatusCode(StatusCodes.Status403Forbidden,
+                    Error(StatusCodes.Status403Forbidden, "Không có quyền duyệt đơn",
+                        "Không được ghi nhận người duyệt khác với tài khoản đang đăng nhập.")));
+
+            requestedId = authenticatedId;
+        }
+
+        if (!requestedId.HasValue)
+            return (null, BadRequest(Error(StatusCodes.Status400BadRequest, "Thiếu người duyệt",
+                "Vui lòng truyền nguoiDuyetId hoặc đăng nhập bằng tài khoản Nhân viên/Quản trị viên.")));
+
+        var user = await _db.NguoiDungs.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == requestedId.Value, ct);
+        if (user is null)
+            throw new KeyNotFoundException($"Không tìm thấy người dùng có id '{requestedId.Value}'.");
+        if (user.VaiTro is not (RegistrationConstants.StaffRole or RegistrationConstants.AdminRole))
+            throw new ArgumentException("Chỉ tài khoản có vai trò 'Nhân viên' hoặc 'Quản trị viên' mới được duyệt/từ chối đơn.");
+        if (!user.DangHoatDong)
+            throw new InvalidOperationException("Tài khoản người duyệt đang bị khóa.");
+
+        return (user.Id, null);
+    }
+
     private ActionResult? CheckStudentOwnership(Guid sinhVienId)
     {
         if (!IsAuthenticatedStudent())

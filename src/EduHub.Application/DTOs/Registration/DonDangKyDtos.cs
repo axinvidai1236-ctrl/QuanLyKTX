@@ -24,6 +24,11 @@ public static class RegistrationConstants
     public const string ActiveOccupancyStatus = "Đang ở";
 
     public const string StudentRole = "Sinh viên";
+    public const string StaffRole = "Nhân viên";
+    public const string AdminRole = "Quản trị viên";
+
+    public const string OccupiedBedStatus = "Đang ở";
+    public const string EndedOccupancyStatus = "Đã kết thúc";
 }
 
 public sealed record DonDangKyResponse(
@@ -52,3 +57,23 @@ public sealed record CreateDonDangKyRequest(
     Guid? GiuongMongMuonId = null,
     [param: MaxLength(1000, ErrorMessage = "Ghi chú tối đa 1000 ký tự.")]
     string? GhiChu = null);
+
+/// <summary>
+/// Duyệt đơn: nguoiDuyetId có thể lấy từ JWT, hoặc truyền trực tiếp khi chạy không có middleware xác thực.
+/// </summary>
+public sealed record DuyetDonDangKyRequest(
+    Guid? NguoiDuyetId = null,
+    DateOnly? NgayBatDau = null);
+
+public sealed record TuChoiDonDangKyRequest(
+    [param: Required(ErrorMessage = "Lý do từ chối là bắt buộc.")]
+    [param: MaxLength(1000, ErrorMessage = "Lý do từ chối tối đa 1000 ký tự.")]
+    string LyDoTuChoi,
+    Guid? NguoiDuyetId = null);
+
+public sealed record DonDangKyDecisionResponse(
+    DonDangKyResponse DonDangKy,
+    Guid? PhanBoOId = null,
+    Guid? GiuongId = null,
+    string? MaGiuong = null,
+    DateOnly? NgayBatDau = null);
