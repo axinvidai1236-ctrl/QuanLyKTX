@@ -65,6 +65,7 @@ public sealed partial class HoaDonController : ControllerBase
 
     /// <summary>Xem chi tiết một hóa đơn (Sinh viên chỉ xem được hóa đơn của chính mình).</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Roles = AppRoles.SinhVien + "," + AppRoles.QuanLy)]
     [ProducesResponseType<HoaDonDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
@@ -227,27 +228,75 @@ public sealed partial class HoaDonController : ControllerBase
                 .FirstOrDefaultAsync(x => x.PhongId == phongIdFromContract.Value && x.KyTinhTien == ky, ct);
         }
 
-        // Tính tiền điện nước (chia đều theo số SV đang ở thực tế trong phòng; nếu chỉ 1 SV thì chịu 100%)
+        // Tính tiền điện nước: chia đều theo số người thực tế ở trong phòng trong kỳ (PhanBoO hoạt động, giao đoạn kỳ).
+        // Phân bổ theo cent để tổng tiền điện/nước của toàn bộ hóa đơn trong phòng luôn bằng tổng tiêu thụ × đơn giá.
         decimal tienDien = 0m;
         decimal tienNuoc = 0m;
         int? soNguoiChia = null;
         if (reading is not null)
         {
-            var activeOccupants = await _db.PhanBoOs
+            var period = KyFormatRegex().IsMatch(reading.KyTinhTien) ? reading.KyTinhTien : ky;
+            var kyStart = new DateOnly(int.Parse(period[..4]), int.Parse(period[5..7]), 1);
+            var kyEnd = kyStart.AddMonths(1).AddDays(-1);
+
+            var activeOccupantIds = await _db.PhanBoOs
                 .AsNoTracking()
                 .Where(x =>
                     x.TrangThai == "Đang ở" &&
                     x.Giuong != null &&
-                    x.Giuong.PhongId == reading.PhongId)
+                    x.Giuong.PhongId == reading.PhongId &&
+                    x.NgayBatDau <= kyEnd &&
+                    (x.NgayKetThuc == null || x.NgayKetThuc >= kyStart))
                 .Select(x => x.SinhVienId)
                 .Distinct()
-                .CountAsync(ct);
+                .ToListAsync(ct);
 
-            soNguoiChia = Math.Max(1, activeOccupants);
-            var rawDien = reading.SoDienTieuThu * reading.DonGiaDien;
-            var rawNuoc = reading.SoNuocTieuThu * reading.DonGiaNuoc;
-            tienDien = Math.Round(rawDien / soNguoiChia.Value, 2, MidpointRounding.AwayFromZero);
-            tienNuoc = Math.Round(rawNuoc / soNguoiChia.Value, 2, MidpointRounding.AwayFromZero);
+            var roomInvoices = await _db.HoaDons
+                .Include(x => x.SinhVien).ThenInclude(u => u!.HoSoSinhVien)
+                .Include(x => x.HopDong)
+                .Include(x => x.ChiSoDienNuoc).ThenInclude(c => c!.Phong)
+                .Where(x =>
+                    x.TrangThai != HoaDonTrangThai.DaHuy &&
+                    x.KyHoaDon == period &&
+                    x.ChiSoDienNuocId == reading.Id)
+                .ToListAsync(ct);
+
+            // Chỉ chia cho những người thực tế có hóa đơn trong kỳ (đã có hoặc vừa tạo) để
+            // tổng tiền điện/nước của các hóa đơn trong phòng luôn khớp tổng tiêu thụ × đơn giá.
+            var invoicedStudentIds = roomInvoices
+                .Select(x => x.SinhVienId)
+                .Append(student.Id)
+                .Distinct()
+                .ToList();
+
+            var splitStudentIds = activeOccupantIds
+                .Where(id => invoicedStudentIds.Contains(id))
+                .Concat(invoicedStudentIds)
+                .Distinct()
+                .OrderBy(x => x)
+                .ToList();
+
+            soNguoiChia = Math.Max(1, splitStudentIds.Count);
+
+            var rawDienCents = ToCents(reading.SoDienTieuThu * reading.DonGiaDien);
+            var rawNuocCents = ToCents(reading.SoNuocTieuThu * reading.DonGiaNuoc);
+            var shares = SplitUtilityCents(splitStudentIds, rawDienCents, rawNuocCents);
+
+            var now = DateTimeOffset.UtcNow;
+            foreach (var existing in roomInvoices)
+            {
+                if (shares.TryGetValue(existing.SinhVienId, out var share))
+                {
+                    existing.TienDien = FromCents(share.DienCents);
+                    existing.TienNuoc = FromCents(share.NuocCents);
+                    existing.TongTien = existing.TienPhong + existing.TienDien + existing.TienNuoc + existing.PhiDichVu;
+                    existing.NgayCapNhat = now;
+                }
+            }
+
+            var myShare = shares[student.Id];
+            tienDien = FromCents(myShare.DienCents);
+            tienNuoc = FromCents(myShare.NuocCents);
         }
 
         var tienPhong = Math.Round(request.TienPhong ?? contract?.TienPhongThang ?? 0m, 2, MidpointRounding.AwayFromZero);
@@ -443,6 +492,36 @@ public sealed partial class HoaDonController : ControllerBase
         soNguoiChia,
         x.NgayTao,
         x.NgayCapNhat);
+
+    private static long ToCents(decimal amount) =>
+        (long)Math.Round(amount * 100m, MidpointRounding.AwayFromZero);
+
+    private static decimal FromCents(long cents) => cents / 100m;
+
+    private static Dictionary<Guid, (long DienCents, long NuocCents)> SplitUtilityCents(
+        IReadOnlyList<Guid> studentIds, long rawDienCents, long rawNuocCents)
+    {
+        var result = new Dictionary<Guid, (long DienCents, long NuocCents)>();
+        var n = studentIds.Count;
+        if (n == 0)
+        {
+            return result;
+        }
+
+        var baseDien = rawDienCents / n;
+        var remDien = rawDienCents % n;
+        var baseNuoc = rawNuocCents / n;
+        var remNuoc = rawNuocCents % n;
+
+        for (var i = 0; i < n; i++)
+        {
+            result[studentIds[i]] = (
+                baseDien + (i < remDien ? 1 : 0),
+                baseNuoc + (i < remNuoc ? 1 : 0));
+        }
+
+        return result;
+    }
 
     private ApiErrorResponse CreateError(int status, string title, string message) => new(
         Status: status,

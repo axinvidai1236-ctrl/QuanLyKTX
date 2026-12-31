@@ -1,4 +1,5 @@
 using EduHub.API.Extensions;
+using EduHub.Application.Common;
 using EduHub.Application.DTOs.Auth;
 using EduHub.Application.DTOs.Common;
 using EduHub.Application.Interfaces;
@@ -87,7 +88,7 @@ public sealed class AuthController : ControllerBase
 
     /// <summary>Lấy thông tin người dùng hiện tại từ JWT token.</summary>
     [HttpGet("me")]
-    [Authorize]
+    [Authorize(Roles = AppRoles.SinhVien + "," + AppRoles.QuanLy)]
     [ProducesResponseType<CurrentUserDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]

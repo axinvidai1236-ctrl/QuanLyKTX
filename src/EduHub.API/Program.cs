@@ -1,5 +1,6 @@
 ﻿using EduHub.API.Extensions;
 using EduHub.API.Middleware;
+using EduHub.API.Services;
 using EduHub.Application.Interfaces;
 using EduHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -21,8 +22,13 @@ builder.Services.AddSwaggerGen(options =>
     options.AddEduHubBearerSecurity();
 });
 
-builder.Services.AddDbContext<EduHubDbContext>(opt =>
-    opt.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IAuditActor, HttpContextAuditActor>();
+builder.Services.AddScoped<AuditSaveChangesInterceptor>();
+
+builder.Services.AddDbContext<EduHubDbContext>((sp, opt) =>
+    opt.UseNpgsql(builder.Configuration.GetConnectionString("Default"))
+       .AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>()));
 
 builder.Services.AddScoped<IEduHubDbContext>(sp => sp.GetRequiredService<EduHubDbContext>());
 builder.Services.AddEduHubAuth(builder.Configuration);

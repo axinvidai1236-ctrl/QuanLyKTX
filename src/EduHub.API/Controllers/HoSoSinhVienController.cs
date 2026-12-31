@@ -124,6 +124,7 @@ public sealed class HoSoSinhVienController : ControllerBase
 
     /// <summary>Xem chi tiết hồ sơ sinh viên (Sinh viên chỉ xem được hồ sơ của chính mình).</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Roles = AppRoles.SinhVien + "," + AppRoles.QuanLy)]
     [ProducesResponseType<HoSoSinhVienDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
