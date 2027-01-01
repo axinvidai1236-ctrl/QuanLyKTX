@@ -372,13 +372,12 @@ public class EduHubDbContext : DbContext, IEduHubDbContext
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).HasColumnName("id");
             e.Property(x => x.NguoiThucHienId).HasColumnName("nguoi_thuc_hien_id");
-            e.Property(x => x.HanhDong).HasColumnName("hanh_dong").HasMaxLength(200).IsRequired();
+            e.Property(x => x.HanhDong).HasColumnName("hanh_dong").HasMaxLength(100).IsRequired();
             e.Property(x => x.TenBang).HasColumnName("ten_bang").HasMaxLength(100).IsRequired();
             e.Property(x => x.MaBanGhi).HasColumnName("ma_ban_ghi").HasMaxLength(100).IsRequired();
-            e.Property(x => x.ChiTiet).HasColumnName("chi_tiet").IsRequired();
+            e.Property(x => x.ChiTiet).HasColumnName("chi_tiet");
             e.Property(x => x.NgayTao).HasColumnName("ngay_tao");
             e.Property(x => x.NgayCapNhat).HasColumnName("ngay_cap_nhat");
-            e.HasOne<NguoiDung>().WithMany().HasForeignKey(x => x.NguoiThucHienId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

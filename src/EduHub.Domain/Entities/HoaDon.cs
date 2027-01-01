@@ -16,7 +16,7 @@ public class HoaDon : BaseEntity
     public DateOnly HanThanhToan { get; set; }
     public string TrangThai { get; set; } = "Chưa thanh toán";
 
-    public HoSoSinhVien? SinhVien { get; set; }
+    public NguoiDung? SinhVien { get; set; }
     public HopDong? HopDong { get; set; }
     public ChiSoDienNuoc? ChiSoDienNuoc { get; set; }
     public ICollection<ThanhToan> ThanhToans { get; set; } = new List<ThanhToan>();

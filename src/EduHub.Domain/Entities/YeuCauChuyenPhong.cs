@@ -16,7 +16,7 @@ public class YeuCauChuyenPhong : BaseEntity
     public Guid? NguoiDuyetId { get; set; }
     public DateTimeOffset? ThoiGianDuyet { get; set; }
 
-    public HoSoSinhVien? SinhVien { get; set; }
+    public NguoiDung? SinhVien { get; set; }
     public PhanBoO? PhanBoHienTai { get; set; }
     public Phong? PhongMongMuon { get; set; }
     public Giuong? GiuongMongMuon { get; set; }

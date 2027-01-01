@@ -10,7 +10,7 @@ public class PhanBoO : BaseEntity
     public DateOnly? NgayKetThuc { get; set; }
     public string TrangThai { get; set; } = "Đang ở";
 
-    public HoSoSinhVien? SinhVien { get; set; }
+    public NguoiDung? SinhVien { get; set; }
     public Giuong? Giuong { get; set; }
     public HopDong? HopDong { get; set; }
 }

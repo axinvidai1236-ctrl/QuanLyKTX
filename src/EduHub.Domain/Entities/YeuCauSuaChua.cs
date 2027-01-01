@@ -16,7 +16,7 @@ public class YeuCauSuaChua : BaseEntity
     public DateTimeOffset? ThoiGianHoanThanh { get; set; }
     public string? DanhSachAnhJson { get; set; }
 
-    public HoSoSinhVien? SinhVien { get; set; }
+    public NguoiDung? SinhVien { get; set; }
     public Phong? Phong { get; set; }
     public NguoiDung? NguoiPhuTrach { get; set; }
 }

@@ -1,4 +1,6 @@
-﻿using EduHub.API.Middleware;
+﻿using EduHub.API.Extensions;
+using EduHub.API.Middleware;
+using EduHub.API.Services;
 using EduHub.Application.Interfaces;
 using EduHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -17,12 +19,19 @@ builder.Services.AddSwaggerGen(options =>
         Version = "v1",
         Description = "Backend API quản lý ký túc xá (PostgreSQL + EF Core)."
     });
+    options.AddEduHubBearerSecurity();
 });
 
-builder.Services.AddDbContext<EduHubDbContext>(opt =>
-    opt.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IAuditActor, HttpContextAuditActor>();
+builder.Services.AddScoped<AuditSaveChangesInterceptor>();
+
+builder.Services.AddDbContext<EduHubDbContext>((sp, opt) =>
+    opt.UseNpgsql(builder.Configuration.GetConnectionString("Default"))
+       .AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>()));
 
 builder.Services.AddScoped<IEduHubDbContext>(sp => sp.GetRequiredService<EduHubDbContext>());
+builder.Services.AddEduHubAuth(builder.Configuration);
 
 builder.Services.AddCors(opt =>
 {
@@ -48,6 +57,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("frontend");
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
 // Chạy seed dữ liệu mẫu idempotent khi khởi động (không làm sập app nếu DB tạm thời chưa bật)

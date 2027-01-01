@@ -13,7 +13,7 @@ public class DonDangKy : BaseEntity
     public Guid? NguoiDuyetId { get; set; }
     public DateTimeOffset? ThoiGianDuyet { get; set; }
 
-    public HoSoSinhVien? SinhVien { get; set; }
+    public NguoiDung? SinhVien { get; set; }
     public Phong? PhongMongMuon { get; set; }
     public Giuong? GiuongMongMuon { get; set; }
     public NguoiDung? NguoiDuyet { get; set; }

@@ -13,6 +13,6 @@ public class HopDong : BaseEntity
     public decimal TienCoc { get; set; }
     public string TrangThai { get; set; } = "Hiệu lực";
 
-    public HoSoSinhVien? SinhVien { get; set; }
+    public NguoiDung? SinhVien { get; set; }
     public PhanBoO? PhanBoO { get; set; }
 }
